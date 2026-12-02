@@ -1,82 +1,68 @@
-# palomar-agent-template
+# Thirteen binary constant-weight code bounds in Lean
 
-A harness-agnostic (**Claude Code**, **Codex**, **Antigravity**, **Grok Build**, **GitHub Copilot**, or another) GitHub Template Repository for formalizing mathematical and ML/AI theorems from arXiv in **Lean 4**, verifying them for the **[Palomar Registry](https://palomar-registry.org/)**, and archiving releases on **Zenodo** (with DOI and ORCID citation metadata).
+This project formalizes the 13 constructive lower bounds in Table 1 of Peter
+Rafat Adel Iskandar’s [*Thirteen Improved Binary Constant-Weight Codes with
+Explicit Cyclic Orbit Certificates*](https://arxiv.org/abs/2611.24958v1).
 
-Built directly on upstream [`PalomarRegistry/PalomarTemplate`](https://github.com/PalomarRegistry/PalomarTemplate) with vendored verification scripts, cross-harness orchestration adapters (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.agents/skills/`, `.claude/`), macOS-compatible local checks, and release tooling.
+For each row, [the Lean statement](Challenge.lean) asserts the existence of a
+code of exactly the stated size. Its words are binary vectors of the given
+length, all have the given Hamming weight, and every pair of distinct words
+has Hamming distance at least the given distance. Weight and distance use
+Mathlib’s definitions.
 
-## Prerequisites
+| Length | Distance | Weight | Code size |
+| ---: | ---: | ---: | ---: |
+| 16 | 4 | 7 | 841 |
+| 20 | 4 | 5 | 876 |
+| 25 | 4 | 6 | 7,800 |
+| 29 | 4 | 5 | 4,491 |
+| 29 | 6 | 5 | 333 |
+| 36 | 4 | 5 | 11,207 |
+| 38 | 4 | 5 | 13,737 |
+| 39 | 4 | 5 | 15,618 |
+| 44 | 4 | 5 | 25,585 |
+| 54 | 4 | 5 | 60,632 |
+| 55 | 4 | 5 | 66,144 |
+| 60 | 4 | 5 | 94,105 |
+| 62 | 4 | 5 | 107,360 |
 
-Before running the local checks and release tooling, make sure you have:
+## Proof
 
-- **`elan`** (Lean 4 toolchain manager; installs the pinned Lean toolchain automatically)
-- **Ruby** 2.6 or later (the one that comes with macOS is enough; Bundler only if running the local license check)
-- **Python 3.9+** (`str.removeprefix`, `Path.is_relative_to`, PEP 585 type hints)
-- **GitHub CLI (`gh`)** signed in with `admin:repo_hook` (for Zenodo webhook verification in `release.sh`) and `gist` (if using the `palomar-submit.sh` fallback)
-- **`curl` 7.76+** (`--fail-with-body` support)
-- **`bubblewrap`** on Linux (required by `lake comparator`; macOS uses `scripts/kernels-local.sh`)
+The [certificate checker](ThirteenImprovedBinary/Lemmas/Checker.lean) uses
+the paper’s cyclic orbit representatives. To check distance, it verifies that
+each normalized coordinate subset of the required size is associated with a
+single codeword. The [soundness proof](ThirteenImprovedBinary/Lemmas/Construction.lean)
+shows that this property prevents excessive intersections between distinct
+supports. It also proves the claimed size by counting distinct rotations from
+each representative and showing that the selected orbits are disjoint.
 
-## Quickstart (creating a new formalization)
+[Each row’s certificate](ThirteenImprovedBinary/Certificates) is checked by
+Lean’s kernel. [Solution.lean](Solution.lean) connects the checks to the 13
+advertised theorems. The [comparator configuration](comparator.json) specifies
+the declarations and permitted axioms.
 
-Most people point an agent at this repository and let it follow `AGENTS.md` and `docs/PROTOCOL.md`. These are the same steps by hand.
+The scope is the constructive lower bounds. The paper’s tabulated upper
+bounds, historical comparisons, and original search procedure are outside
+the formalization.
 
-1. Create a new public GitHub repository from this template, clone it, and install the local pre-commit guard:
-   ```bash
-   ./scripts/install-git-hooks.sh
-   ```
-2. Check for prior formalizations before anything else:
-   ```bash
-   python3 scripts/check-prior-work.py 2601.12345v1 "paper title keywords"
-   ```
-   and run the GitHub and `formal-conjectures` searches it prints.
-3. Decide what to formalize (Human Gate 1). List what the proof rests on: computation, results cited from other work, and theory Mathlib lacks. A proof that rests on a large computation gets a time-boxed feasibility test before the statement is written (`docs/PROTOCOL.md`, Stages 1 and 2).
-4. Rename the placeholder library, fetch the prebuilt Mathlib cache, and fetch the pinned arXiv version's LaTeX source into `.arxiv/` (gitignored):
-   ```bash
-   ./scripts/init.sh MyTheoremName
-   lake exe cache get
-   python3 scripts/fetch-arxiv.py 2601.12345v1
-   ```
-   *(Once `init.sh` removes `PalomarTemplate.lean`, CI switches from template mode to derived-repository mode. The metadata job stays red until every `TEMPLATE:` placeholder in `formalization.yaml`, `.zenodo.json` and `CITATION.cff` is replaced and `.audit-pin` is recorded in step 5.)*
-5. Write the statement and its metadata: `Challenge.lean`, `MyTheoremName/Defs.lean` (every definition the Challenge restates, in the same order), a non-vacuity theorem in `MyTheoremName/Basic.lean`, `comparator.json`, `formalization.yaml`, `CITATION.cff` and `.zenodo.json`. Then have the statement audited independently: a fresh context, read-only, on a different model from the one that wrote it. A different model family is an optional further check. Record the audit pin:
-   ```bash
-   python3 scripts/check-audit-pin.py --record --auditor "<the model or person that audited>" --drafter "<the model or person that wrote the statement>"
-   ```
-6. Prove the theorem across `MyTheoremName/Basic.lean`, `MyTheoremName/Lemmas/*.lean` and `Solution.lean`. A lemma is done when `./scripts/check-lemma.sh <Module> <Decl...>` passes for it, and `python3 scripts/check-frozen.py <freeze-commit>` shows that no statement fixed at the freeze has changed. Scripts that generate data a proof relies on go in `tools/`.
-7. Replace this README with one for your formalization (CI rejects the template's), then run the full local verification suite before pushing:
-   ```bash
-   python3 scripts/check-lean-sources.py
-   ruby scripts/validate-formalization.rb
-   python3 scripts/validate-zenodo.py
-   python3 scripts/check-audit-pin.py --require
-   python3 scripts/lint-claims.py
-   ./scripts/bump-palomar-submission.sh --check
-   ./scripts/check-toolchain-sync.sh
-   ./scripts/check-lemma.sh Solution
-   ./scripts/check-lemma.sh MyTheoremName.Basic <the non-vacuity theorem>
-   ./scripts/check-statements.sh
-   ./scripts/kernels-local.sh
-   ```
-8. Push commit `A` to `main`, wait for green `CI`, and dispatch **Palomar Preflight** (`palomar-preflight.yml`) on exact commit `A`.
-9. Submit commit `A` at **https://submit.palomar-registry.org/** via browser sign-in (primary route). Monitor status with `python3 scripts/palomar-monitor.py --review`.
-10. After Palomar registers commit `A`, enable the repo in Zenodo and run:
-    ```bash
-    ./scripts/release.sh <owner>/<repo> v1.0.0 <40-char-commit-A>
-    ```
-    Then add the Palomar URL to the Zenodo record's metadata (no new version), add the all-versions DOI to ORCID, and, in one untagged commit on `main`, add the Palomar + Zenodo links to `README.md` and the all-versions DOI to `CITATION.cff` as a top-level `doi:` line. Telling the paper's author is optional: `scripts/draft-author-email.py` writes a draft for you to send yourself.
+## Verify
 
-## After a run: ask for a debrief
+```sh
+lake exe cache get
+lake build
+./scripts/check-statements.sh
+./scripts/kernels-local.sh
+```
 
-One debrief from an agent that has done the work finds problems that no review of the text does. At the end of Stage 4 the agent offers one; the questions are in `docs/PROTOCOL.md` (Stage 4, Debrief). If you maintain or use this template, send what it says to the template's maintainers.
+To regenerate the certificate modules from the version-pinned arXiv ancillary
+data, run the following commands. The Lean build uses the generated modules
+directly.
 
-## Keeping the guidance current
+```sh
+python3 scripts/fetch-arxiv.py 2611.24958v1
+python3 tools/generate_certificates.py
+python3 tools/generate_certificates.py --check
+```
 
-The rules in `AGENTS.md` and `docs/PROTOCOL.md` improve after a repository is created. `./scripts/update-guidance.sh` refreshes them from the template's latest version tag. It changes guidance files only, never scripts or workflows, so a repository's scripts stay as they were when it was created; commits them on their own, and stops for your approval when an update changes the invariants, how updates are run, the submission and release rules, or the statement auditor's instructions, or when it would overwrite guidance you edited or bring back guidance you deleted. `.template-version` records which version a repository has, and `CHANGELOG.md` says what changed.
-
-## Documentation
-
-- [`AGENTS.md`](AGENTS.md) — The rules every agent follows, in any harness.
-- [`docs/PROTOCOL.md`](docs/PROTOCOL.md) — The six-stage runbook, from choosing a paper to the release.
-- [`docs/COMPUTATIONAL-PROOFS.md`](docs/COMPUTATIONAL-PROOFS.md) — For proofs that rest on a large computation.
-- [`.claude/rules/lean.md`](.claude/rules/lean.md) and [`.claude/agents/`](.claude/agents/) — Lean rules and role briefs for helper agents.
-- [`.agents/skills/arxiv-to-palomar/SKILL.md`](.agents/skills/arxiv-to-palomar/SKILL.md) — The workflow as an agent skill.
-- [`CHANGELOG.md`](CHANGELOG.md) — What changed in each template version.
-- [Palomar Submission Policy](https://github.com/PalomarRegistry/PalomarPolicy/blob/main/CONTRIBUTING.md) — Binding rules for Palomar Registry submissions.
+Formalization by David I. Goldstick. The mathematical construction and
+witnesses are credited to Peter Rafat Adel Iskandar.
