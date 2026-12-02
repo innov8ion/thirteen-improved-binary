@@ -1,16 +1,15 @@
 cff-version: 1.2.0
 message: "If you use this formalization, please cite it using the metadata below."
-title: "TEMPLATE: Formalization of <Paper Title> in Lean 4"
+title: "Thirteen binary constant-weight code bounds in Lean"
 version: "1.0.0"
 license: "Apache-2.0"
-repository-code: "TEMPLATE: https://github.com/<owner>/<repo>"
+repository-code: "https://github.com/innov8ion/thirteen-improved-binary"
 authors:
-  - family-names: "TEMPLATE: Last"
-    given-names: "TEMPLATE: First"
-    orcid: "TEMPLATE: https://orcid.org/0000-0000-0000-0000"
+  - family-names: "Goldstick"
+    given-names: "David I."
 references:
   - type: article
-    title: "TEMPLATE: Original Paper Title"
+    title: "Thirteen Improved Binary Constant-Weight Codes with Explicit Cyclic Orbit Certificates"
     identifiers:
       - type: other
-        value: "TEMPLATE: arXiv:YYYY.NNNNNv1"
+        value: "arXiv:2611.24958v1"

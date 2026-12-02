@@ -1,0 +1,8 @@
+{
+  "challenge_sha256": "be8ccea15c6a7aed2567afdd05b1f45fe1a3e272bc5850aa33a3ed7fc8c20090",
+  "comparator_sha256": "5070e9cc4b14e6e4605da28a1eceaffeedaf99824c881df49fb907aec50d4d22",
+  "auditor": "OpenAI GPT-6.2 Astra (Codex)",
+  "drafter": "OpenAI GPT-6 (Codex; variant not reported)",
+  "same_model_audit": false,
+  "recorded_utc": "2026-12-02T17:56:24Z"
+}

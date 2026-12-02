@@ -1,26 +1,25 @@
 {
-  "title": "TEMPLATE: Formalization of <Paper Title> in Lean 4",
+  "title": "Thirteen binary constant-weight code bounds in Lean",
   "version": "1.0.0",
-  "description": "TEMPLATE: Machine-checked Lean 4 formalization of <Paper Title>.",
+  "description": "Lean 4 formalization of the thirteen constructive lower bounds for binary constant-weight codes in Table 1 of Peter Rafat Adel Iskandar’s arXiv:2611.24958v1.",
   "upload_type": "software",
   "access_right": "open",
   "license": "apache-2.0",
   "creators": [
     {
-      "name": "TEMPLATE: Last, First",
-      "affiliation": "TEMPLATE: Affiliation",
-      "orcid": "TEMPLATE: 0000-0000-0000-0000"
+      "name": "Goldstick, David I."
     }
   ],
   "keywords": [
     "Lean 4",
     "formal-verification",
     "Palomar",
-    "TEMPLATE: domain"
+    "coding theory",
+    "constant-weight codes"
   ],
   "related_identifiers": [
     {
-      "identifier": "TEMPLATE: arXiv:YYYY.NNNNNv1",
+      "identifier": "arXiv:2611.24958v1",
       "relation": "cites",
       "resource_type": "publication-preprint"
     }

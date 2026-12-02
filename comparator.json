@@ -1,8 +1,26 @@
 {
   "challenge_module": "Challenge",
   "solution_module": "Solution",
-  "theorem_names": ["PalomarTemplate.main_result"],
+  "theorem_names": [
+    "ThirteenImprovedBinary.code16d4",
+    "ThirteenImprovedBinary.code20d4",
+    "ThirteenImprovedBinary.code25d4",
+    "ThirteenImprovedBinary.code29d4",
+    "ThirteenImprovedBinary.code29d6",
+    "ThirteenImprovedBinary.code36d4",
+    "ThirteenImprovedBinary.code38d4",
+    "ThirteenImprovedBinary.code39d4",
+    "ThirteenImprovedBinary.code44d4",
+    "ThirteenImprovedBinary.code54d4",
+    "ThirteenImprovedBinary.code55d4",
+    "ThirteenImprovedBinary.code60d4",
+    "ThirteenImprovedBinary.code62d4"
+  ],
   "definition_names": [],
-  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
   "enable_nanoda": true
 }
