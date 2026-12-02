@@ -1,0 +1,70 @@
+name: Upstream PalomarTemplate Drift Check
+
+on:
+  schedule:
+    - cron: "0 14 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diff-upstream:
+    name: Diff vendored files against PalomarRegistry/PalomarTemplate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Compare vendored upstream files and PalomarSubmission pin
+        if: hashFiles('PalomarTemplate.lean') != ''
+        run: |
+          upstream="$RUNNER_TEMP/upstream-palomar-template"
+          git clone --depth 1 https://github.com/PalomarRegistry/PalomarTemplate.git "$upstream"
+          upstream_sha=$(git -C "$upstream" rev-parse HEAD)
+          recorded_sha=$(tr -d '[:space:]' < .upstream-palomar-template)
+          echo "Recorded PalomarTemplate SHA: $recorded_sha"
+          echo "Latest   PalomarTemplate SHA: $upstream_sha"
+
+          drift=0
+          if [ "$recorded_sha" != "$upstream_sha" ]; then
+            echo "::warning::Recorded .upstream-palomar-template ($recorded_sha) differs from upstream main ($upstream_sha)."
+          fi
+
+          vendored=(
+            CONTRIBUTING.md
+            LICENSE
+            Gemfile
+            Gemfile.lock
+            formalization.yaml
+            scripts/check-lean-sources.py
+            scripts/validate-formalization.rb
+            scripts/verify-comparator.sh
+          )
+
+          for f in "${vendored[@]}"; do
+            if ! diff -u "$f" "$upstream/$f"; then
+              echo "::warning::Vendored file drifted from PalomarTemplate: $f"
+              drift=1
+            fi
+          done
+
+          # Compare all validator tests in test/validate_formalization_test.rb above
+          # MetadataWorkflowRoutingTest (which intentionally tests PalomarTemplate.lean presence).
+          sed '/^class MetadataWorkflowRoutingTest/,$d' test/validate_formalization_test.rb > "$RUNNER_TEMP/local_tests.rb"
+          sed '/^class MetadataWorkflowRoutingTest/,$d' "$upstream/test/validate_formalization_test.rb" > "$RUNNER_TEMP/upstream_tests.rb"
+          if ! diff -u "$RUNNER_TEMP/local_tests.rb" "$RUNNER_TEMP/upstream_tests.rb"; then
+            echo "::warning::test/validate_formalization_test.rb drifted outside MetadataWorkflowRoutingTest"
+            drift=1
+          fi
+
+          # Advisory only: PalomarSubmission moves almost daily, so pin age warns without failing the job.
+          latest_sub=$(git ls-remote https://github.com/PalomarRegistry/PalomarSubmission.git refs/heads/main | awk '{print $1}')
+          echo "Latest PalomarSubmission main SHA: $latest_sub"
+          if ! grep -q "$latest_sub" .github/workflows/palomar-preflight.yml; then
+            echo "::warning::palomar-preflight.yml pin is behind PalomarSubmission main ($latest_sub). Run scripts/bump-palomar-submission.sh $latest_sub"
+          fi
+
+          exit "$drift"

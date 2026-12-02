@@ -1,0 +1,8 @@
+/.cache/
+/.lake/
+/.arxiv/
+/.palomar/
+/.swarm/
+/.claude/worktrees/
+__pycache__/
+*.py[cod]

@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "ask": [
+      "Edit(/Challenge.lean)",
+      "Write(/Challenge.lean)",
+      "Edit(/comparator.json)",
+      "Write(/comparator.json)",
+      "Bash(git push:*)",
+      "Bash(gh repo create:*)",
+      "Bash(gh api:*)",
+      "Bash(curl:*)",
+      "Bash(./scripts/palomar-submit.sh:*)",
+      "Bash(bash scripts/palomar-submit.sh:*)",
+      "Bash(scripts/palomar-submit.sh:*)",
+      "Bash(./scripts/release.sh:*)",
+      "Bash(bash scripts/release.sh:*)",
+      "Bash(scripts/release.sh:*)",
+      "Bash(gh release create:*)",
+      "Bash(python3 scripts/check-audit-pin.py --record:*)"
+    ]
+  }
+}

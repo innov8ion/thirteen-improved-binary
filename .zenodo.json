@@ -1,0 +1,28 @@
+{
+  "title": "TEMPLATE: Formalization of <Paper Title> in Lean 4",
+  "version": "1.0.0",
+  "description": "TEMPLATE: Machine-checked Lean 4 formalization of <Paper Title>.",
+  "upload_type": "software",
+  "access_right": "open",
+  "license": "apache-2.0",
+  "creators": [
+    {
+      "name": "TEMPLATE: Last, First",
+      "affiliation": "TEMPLATE: Affiliation",
+      "orcid": "TEMPLATE: 0000-0000-0000-0000"
+    }
+  ],
+  "keywords": [
+    "Lean 4",
+    "formal-verification",
+    "Palomar",
+    "TEMPLATE: domain"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "TEMPLATE: arXiv:YYYY.NNNNNv1",
+      "relation": "cites",
+      "resource_type": "publication-preprint"
+    }
+  ]
+}

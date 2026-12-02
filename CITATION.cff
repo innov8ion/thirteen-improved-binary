@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use this formalization, please cite it using the metadata below."
+title: "TEMPLATE: Formalization of <Paper Title> in Lean 4"
+version: "1.0.0"
+license: "Apache-2.0"
+repository-code: "TEMPLATE: https://github.com/<owner>/<repo>"
+authors:
+  - family-names: "TEMPLATE: Last"
+    given-names: "TEMPLATE: First"
+    orcid: "TEMPLATE: https://orcid.org/0000-0000-0000-0000"
+references:
+  - type: article
+    title: "TEMPLATE: Original Paper Title"
+    identifiers:
+      - type: other
+        value: "TEMPLATE: arXiv:YYYY.NNNNNv1"

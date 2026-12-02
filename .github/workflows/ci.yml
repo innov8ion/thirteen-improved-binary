@@ -1,0 +1,227 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  metadata-and-policy:
+    name: Metadata, licence, pins, and source policy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f
+        with:
+          ruby-version: "3.3.12"
+          bundler-cache: true
+
+      - name: Test the metadata validator
+        run: ruby test/validate_formalization_test.rb
+
+      # Both run offline: throwaway repositories for the first, a stand-in for `lake` for the second.
+      - name: Test the guidance update script (template repo only)
+        if: hashFiles('PalomarTemplate.lean') != ''
+        run: ./test/update_guidance_test.sh
+
+      - name: Test the completion check script (template repo only)
+        if: hashFiles('PalomarTemplate.lean') != ''
+        run: ./test/check_lemma_test.sh
+
+      - name: Test the audit pin script (template repo only)
+        if: hashFiles('PalomarTemplate.lean') != ''
+        run: ./test/check_audit_pin_test.sh
+
+      - name: Test the frozen-statement check (template repo only)
+        if: hashFiles('PalomarTemplate.lean') != ''
+        run: ./test/check_frozen_test.sh
+
+      - name: Check canonical template sentinel surface (template repo only)
+        if: hashFiles('PalomarTemplate.lean') != ''
+        run: |
+          ruby scripts/validate-formalization.rb --expect-template
+          python3 scripts/validate-zenodo.py --expect-template
+
+      - name: Reject retained template values (derived repositories)
+        if: hashFiles('PalomarTemplate.lean') == ''
+        run: |
+          ruby scripts/validate-formalization.rb
+          python3 scripts/validate-zenodo.py
+          python3 scripts/check-audit-pin.py --require
+
+      - name: Verify audit pin if present (template repo)
+        if: hashFiles('PalomarTemplate.lean') != ''
+        run: python3 scripts/check-audit-pin.py
+
+      - name: Detect repository licence (must match Apache-2.0)
+        run: |
+          bundle exec licensee detect LICENSE --json --no-packages --no-readme > "$RUNNER_TEMP/license.json"
+          ruby -rjson -e '
+            report = JSON.parse(File.read(ARGV.fetch(0)))
+            identifiers = report.fetch("licenses").map { |item| item.fetch("spdx_id") }
+            abort "LICENSE is not detected exactly as Apache-2.0: #{identifiers.inspect}" unless identifiers == ["Apache-2.0"]
+          ' "$RUNNER_TEMP/license.json"
+
+      - name: Check Lean source requirements (module headers, line caps, symlinks)
+        run: python3 scripts/check-lean-sources.py
+
+      - name: Check PalomarSubmission pin equality in preflight workflow
+        run: ./scripts/bump-palomar-submission.sh --check
+
+      - name: Lint against unlinked run-specific kernel claims
+        run: python3 scripts/lint-claims.py
+
+      - name: Reject committed author outreach logs
+        run: |
+          if git ls-files | grep -E '(^|/)outreach\.json$'; then
+            echo "FAIL: outreach.json must never be tracked in git." >&2
+            exit 1
+          fi
+
+      - name: Enforce read-only Palomar scripts
+        run: |
+          if grep -Ein '(^|[^A-Za-z_])(POST|PUT|PATCH|DELETE)([^A-Za-z_]|$)|method *=|data *=|/register|/withdraw|/session' scripts/palomar-monitor.py scripts/check-prior-work.py; then
+            echo "FAIL: read-only Palomar scripts must not contain mutating HTTP or registration tokens." >&2
+            exit 1
+          fi
+
+      # The template's README sends a submitter to the form. A formalization's own README
+      # need not, so this half runs in the template repository only.
+      - name: Check README links to Palomar submission form (template repo only)
+        if: hashFiles('PalomarTemplate.lean') != ''
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          form = "https://submit.palomar-registry.org/"
+          if form not in pathlib.Path("README.md").read_text(encoding="utf-8"):
+              raise SystemExit(f"README.md: does not send a submitter to {form}")
+          PY
+
+      - name: Reject the template's README (derived repositories)
+        if: hashFiles('PalomarTemplate.lean') == ''
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          lines = [l.strip() for l in pathlib.Path("README.md").read_text(encoding="utf-8").splitlines()]
+          if "# palomar-agent-template" in lines or "## Quickstart (creating a new formalization)" in lines:
+              raise SystemExit("README.md is still the template's. Replace it with one for this formalization (docs/PROTOCOL.md, Stage 4).")
+          PY
+
+      - name: Reject the retired submission form address
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, subprocess
+          form = "https://submit.palomar-registry.org/"
+          retired = re.compile(r"PalomarSubmission/issues/new")
+          failed = False
+          tracked = subprocess.check_output(["git", "ls-files", "*.md"], text=True).splitlines()
+          for rel in sorted(tracked):
+              document = pathlib.Path(rel)
+              for number, line in enumerate(document.read_text(encoding="utf-8").splitlines(), 1):
+                  if retired.search(line):
+                      print(f"{document}:{number}: retired submission form URL; use {form}")
+                      failed = True
+          raise SystemExit(failed)
+          PY
+
+  build-and-nanoda:
+    name: Build Lean, check statements, and verify with NanoDa (required)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Check Lean source requirements before build
+        run: python3 scripts/check-lean-sources.py
+
+      # Disable lean-action's GitHub Actions cache (~2 GB/entry) to avoid
+      # exhausting the 10 GB repo cache quota; Mathlib cache comes from lake exe cache get.
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        with:
+          build: false
+          use-github-cache: false
+
+      - name: Fetch Mathlib cache
+        run: lake exe cache get
+
+      - name: Check lean-toolchain matches pinned Mathlib toolchain
+        run: ./scripts/check-toolchain-sync.sh
+
+      - name: Build project and verify Solution axioms
+        run: |
+          lake build
+          ./scripts/check-lemma.sh Solution
+
+      - name: Check Challenge/Solution statement parity
+        run: ./scripts/check-statements.sh
+
+      - name: Install bubblewrap for lake comparator sandbox
+        run: |
+          sudo apt-get update -qq >/dev/null
+          sudo apt-get install -y -qq bubblewrap >/dev/null
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - name: Run lake comparator with Lean kernel + NanoDa
+        run: ./scripts/run-comparator.sh nanoda --skip-cache
+
+      - name: Smoke-test scripts/init.sh in place (template repo only)
+        if: hashFiles('PalomarTemplate.lean') != ''
+        run: |
+          rm -rf .lake/build
+          ./scripts/init.sh SmokeTestProject
+          python3 scripts/check-lean-sources.py
+          lake build
+          ./scripts/check-lemma.sh Solution
+          ./scripts/check-statements.sh
+          ./scripts/run-comparator.sh nanoda --skip-cache
+
+  con-ron:
+    name: Advisory con-ron kernel check (time-boxed)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        with:
+          build: false
+          use-github-cache: false
+
+      - name: Fetch Mathlib cache and build before con-ron timeout
+        run: |
+          lake exe cache get
+          lake build
+
+      - name: Install bubblewrap for lake comparator sandbox
+        run: |
+          sudo apt-get update -qq >/dev/null
+          sudo apt-get install -y -qq bubblewrap >/dev/null
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - name: Run time-boxed con-ron comparator (timeout warns; rejection fails)
+        run: |
+          set +e
+          timeout --kill-after=60s 1200s ./scripts/run-comparator.sh con-ron --skip-cache
+          rc=$?
+          set -e
+          if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
+            echo "::warning::con-ron timed out after 20 minutes (advisory only; required NanoDa job enforces external kernel verification)."
+            exit 0
+          fi
+          exit "$rc"

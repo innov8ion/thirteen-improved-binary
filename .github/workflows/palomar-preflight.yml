@@ -1,0 +1,105 @@
+name: Palomar Preflight (Verification + Challenge Render)
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full 40-character lowercase commit SHA to preflight
+        required: true
+        type: string
+      request_id:
+        description: 12 lowercase hexadecimal characters (e.g. a1b2c3d4e5f6)
+        required: true
+        type: string
+      authorization_relationship:
+        description: Truthful authorization relationship sentence for PalomarSubmission
+        required: false
+        default: "I am a responsible author or maintainer"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  prepare-preflight:
+    name: Compute Challenge SHA-256 and validate dispatch inputs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      challenge_sha256: ${{ steps.info.outputs.challenge_sha256 }}
+      options_json: ${{ steps.info.outputs.options_json }}
+      render_request_id: ${{ steps.info.outputs.render_request_id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ inputs.commit }}
+          persist-credentials: false
+
+      - name: Validate inputs and compute Challenge.lean SHA-256
+        id: info
+        env:
+          INPUT_COMMIT: ${{ inputs.commit }}
+          INPUT_REQUEST_ID: ${{ inputs.request_id }}
+          INPUT_AUTH_REL: ${{ inputs.authorization_relationship }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, re, sys
+
+          commit = os.environ["INPUT_COMMIT"].strip()
+          req_id = os.environ["INPUT_REQUEST_ID"].strip()
+          auth_rel = os.environ["INPUT_AUTH_REL"].strip()
+
+          if not re.fullmatch(r"[0-9a-f]{40}", commit):
+              raise SystemExit(f"error: commit must be 40 lowercase hex chars, got {commit!r}")
+          if not re.fullmatch(r"[0-9a-f]{12}", req_id):
+              raise SystemExit(f"error: request_id must be 12 lowercase hex chars, got {req_id!r}")
+
+          digest = hashlib.sha256(pathlib.Path("Challenge.lean").read_bytes()).hexdigest()
+          options = json.dumps({
+              "comparator_config_path": "comparator.json",
+              "authorization_relationship": auth_rel,
+          }, separators=(",", ":"))
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"challenge_sha256={digest}\n")
+              out.write(f"options_json={options}\n")
+              # The pinned render-challenge.yml requires a 32-hex request_id, while
+              # submission.yml requires exactly 12 characters. Derive the render id
+              # deterministically from the 12-hex one: the same 12 characters followed by
+              # the first 20 hex digits of their SHA-256.
+              render_id = req_id + hashlib.sha256(req_id.encode()).hexdigest()[:20]
+              assert re.fullmatch(r"[0-9a-f]{32}", render_id)
+              out.write(f"render_request_id={render_id}\n")
+          PY
+
+  palomar-submission-preflight:
+    name: Palomar mechanical preflight (submission.yml)
+    needs: prepare-preflight
+    # Keep `uses:` SHA and `pipeline_commit:` identical via scripts/bump-palomar-submission.sh
+    uses: PalomarRegistry/PalomarSubmission/.github/workflows/submission.yml@351a8fde2398f75215fc3e4ada37061d0ef4f151
+    with:
+      repository: ${{ github.repository }}
+      commit: ${{ inputs.commit }}
+      pipeline_commit: 351a8fde2398f75215fc3e4ada37061d0ef4f151
+      request_id: ${{ inputs.request_id }}
+      mode: full
+      execution_profile: palomar-standard-v1
+      options: ${{ needs.prepare-preflight.outputs.options_json }}
+
+  palomar-render-preflight:
+    name: Palomar Challenge render preflight (render-challenge.yml)
+    needs: prepare-preflight
+    # Keep `uses:` SHA and `pipeline_commit:` identical via scripts/bump-palomar-submission.sh
+    uses: PalomarRegistry/PalomarSubmission/.github/workflows/render-challenge.yml@351a8fde2398f75215fc3e4ada37061d0ef4f151
+    with:
+      repository: ${{ github.repository }}
+      commit: ${{ inputs.commit }}
+      pipeline_commit: 351a8fde2398f75215fc3e4ada37061d0ef4f151
+      challenge_sha256: ${{ needs.prepare-preflight.outputs.challenge_sha256 }}
+      request_id: ${{ needs.prepare-preflight.outputs.render_request_id }}
+      execution_profile: palomar-standard-v1
+      challenge_path: Challenge.lean
+      solution_path: Solution.lean
+      comparator_config_path: comparator.json
+      lakefile_path: lakefile.toml
+      lean_toolchain_path: lean-toolchain

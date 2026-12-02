@@ -1,0 +1,10 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly
+    ignore:
+      # Keep PalomarSubmission `uses:` and `pipeline_commit:` synchronized via
+      # scripts/bump-palomar-submission.sh rather than partial Dependabot bumps.
+      - dependency-name: "PalomarRegistry/PalomarSubmission"
