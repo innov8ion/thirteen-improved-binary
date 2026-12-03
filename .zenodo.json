@@ -7,7 +7,8 @@
   "license": "apache-2.0",
   "creators": [
     {
-      "name": "Goldstick, David I."
+      "name": "Goldstick, David I.",
+      "orcid": "0009-0000-3722-2887"
     }
   ],
   "keywords": [
@@ -22,6 +23,12 @@
       "identifier": "arXiv:2611.24958v1",
       "relation": "cites",
       "resource_type": "publication-preprint"
+    },
+    {
+      "identifier": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-02-000009",
+      "relation": "isDocumentedBy",
+      "resource_type": "other",
+      "scheme": "url"
     }
   ]
 }

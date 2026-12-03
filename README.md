@@ -4,6 +4,10 @@ This project formalizes the 13 constructive lower bounds in Table 1 of Peter
 Rafat Adel Iskandar’s [*Thirteen Improved Binary Constant-Weight Codes with
 Explicit Cyclic Orbit Certificates*](https://arxiv.org/abs/2611.24958v1).
 
+- Palomar Registry [PALOMAR-2026-12-02-000009 v1](https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-02-000009)
+- Zenodo version 1.0.0 [10.5281/zenodo.24764802](https://doi.org/10.5281/zenodo.24764802)
+- Zenodo all versions [10.5281/zenodo.24764801](https://doi.org/10.5281/zenodo.24764801)
+
 For each row, [the Lean statement](Challenge.lean) asserts the existence of a
 code of exactly the stated size. Its words are binary vectors of the given
 length, all have the given Hamming weight, and every pair of distinct words
