@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this formalization, please cite it using the metadata below."
-title: "Thirteen binary constant-weight code bounds in Lean"
+title: "Lean 4 Verification of Thirteen Improved Lower Bounds for Binary Constant-Weight Codes"
 version: "1.0.0"
 doi: 10.5281/zenodo.24764801
 license: "Apache-2.0"

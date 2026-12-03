@@ -1,5 +1,5 @@
 {
-  "title": "Thirteen binary constant-weight code bounds in Lean",
+  "title": "Lean 4 Verification of Thirteen Improved Lower Bounds for Binary Constant-Weight Codes",
   "version": "1.0.0",
   "description": "Lean 4 formalization of the thirteen constructive lower bounds for binary constant-weight codes in Table 1 of Peter Rafat Adel Iskandar’s arXiv:2611.24958v1.",
   "upload_type": "software",
