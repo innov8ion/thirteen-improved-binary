@@ -150,7 +150,7 @@ jobs:
 
       # Disable lean-action's GitHub Actions cache (~2 GB/entry) to avoid
       # exhausting the 10 GB repo cache quota; Mathlib cache comes from lake exe cache get.
-      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+      - uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c
         with:
           build: false
           use-github-cache: false
@@ -198,7 +198,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+      - uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c
         with:
           build: false
           use-github-cache: false
